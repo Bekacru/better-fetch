@@ -296,6 +296,20 @@ describe("fetch", () => {
 		},
 	);
 
+	it("sends a very large Basic auth password", async () => {
+		expect.hasAssertions();
+		const password = "a".repeat(300_000);
+		await betterFetch<any>(getURL("post"), {
+			auth: { type: "Basic", username: "user", password },
+			customFetchImpl: async (_url, init) => {
+				expect(new Headers(init?.headers).get("authorization")).toBe(
+					`Basic ${btoa(`user:${password}`)}`,
+				);
+				return new Response();
+			},
+		});
+	});
+
 	it.each([
 		["an undefined username", () => undefined, "test-password"],
 		["an undefined password", "test-user", () => undefined],

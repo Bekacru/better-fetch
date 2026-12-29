@@ -68,7 +68,8 @@ export const getAuthHeader = async (options?: BetterFetchOption) => {
 			}
 			// RFC 7617: encode the credentials as UTF-8 before base64
 			const bytes = new TextEncoder().encode(`${username}:${password}`);
-			headers["authorization"] = `Basic ${btoa(String.fromCharCode(...bytes))}`;
+			const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join("");
+			headers["authorization"] = `Basic ${btoa(binary)}`;
 		} else if (options.auth.type === "Custom") {
 			const [prefix, value] = await Promise.all([
 				getValue(options.auth.prefix),
