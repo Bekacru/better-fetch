@@ -272,6 +272,43 @@ describe("fetch", () => {
 			},
 		});
 	});
+
+	it.each([
+		["an empty password", "sk_test_123", "", "Basic c2tfdGVzdF8xMjM6"],
+		["an empty username", "", "pat-token", "Basic OnBhdC10b2tlbg=="],
+		[
+			"non-Latin-1 characters as UTF-8",
+			"zoë",
+			"pa€s",
+			"Basic em/DqzpwYeKCrHM=",
+		],
+		["CJK characters as UTF-8", "user", "密码", "Basic dXNlcjrlr4bnoIE="],
+	])(
+		"sets a Basic auth header with %s",
+		async (_, username, password, expected) => {
+			expect.hasAssertions();
+			await betterFetch<any>(getURL("post"), {
+				auth: { type: "Basic", username, password },
+				onRequest: (req) => {
+					expect(req.headers.get("authorization")).toBe(expected);
+				},
+			});
+		},
+	);
+
+	it.each([
+		["an undefined username", () => undefined, "test-password"],
+		["an undefined password", "test-user", () => undefined],
+		["an empty username and password", "", ""],
+	])("sets no Basic auth header with %s", async (_, username, password) => {
+		expect.hasAssertions();
+		await betterFetch<any>(getURL("post"), {
+			auth: { type: "Basic", username, password },
+			onRequest: (req) => {
+				expect(req.headers.get("authorization")).toBeNull();
+			},
+		});
+	});
 });
 
 describe("fetch-error", () => {
