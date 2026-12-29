@@ -272,6 +272,57 @@ describe("fetch", () => {
 			},
 		});
 	});
+
+	it.each([
+		["an empty password", "sk_test_123", "", "Basic c2tfdGVzdF8xMjM6"],
+		["an empty username", "", "pat-token", "Basic OnBhdC10b2tlbg=="],
+		[
+			"non-Latin-1 characters as UTF-8",
+			"zoë",
+			"pa€s",
+			"Basic em/DqzpwYeKCrHM=",
+		],
+		["CJK characters as UTF-8", "user", "密码", "Basic dXNlcjrlr4bnoIE="],
+	])(
+		"sets a Basic auth header with %s",
+		async (_, username, password, expected) => {
+			expect.hasAssertions();
+			await betterFetch<any>(getURL("post"), {
+				auth: { type: "Basic", username, password },
+				onRequest: (req) => {
+					expect(req.headers.get("authorization")).toBe(expected);
+				},
+			});
+		},
+	);
+
+	it("sends a very large Basic auth password", async () => {
+		expect.hasAssertions();
+		const password = "a".repeat(300_000);
+		await betterFetch<any>(getURL("post"), {
+			auth: { type: "Basic", username: "user", password },
+			customFetchImpl: async (_url, init) => {
+				expect(new Headers(init?.headers).get("authorization")).toBe(
+					`Basic ${btoa(`user:${password}`)}`,
+				);
+				return new Response();
+			},
+		});
+	});
+
+	it.each([
+		["an undefined username", () => undefined, "test-password"],
+		["an undefined password", "test-user", () => undefined],
+		["an empty username and password", "", ""],
+	])("sets no Basic auth header with %s", async (_, username, password) => {
+		expect.hasAssertions();
+		await betterFetch<any>(getURL("post"), {
+			auth: { type: "Basic", username, password },
+			onRequest: (req) => {
+				expect(req.headers.get("authorization")).toBeNull();
+			},
+		});
+	});
 });
 
 describe("fetch-error", () => {

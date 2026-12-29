@@ -52,6 +52,7 @@ const $fetch = createFetch({
 ### Basic
 
 The basic authorization is used to add a basic authentication to the request. The username and password are added to the `Authorization` header.
+Either one may be an empty string (for example, an API key as the username with an empty password), and the credentials are encoded as UTF-8. If either is `undefined`, or both are empty, the header is not added.
 
 ```ts twoslash title="fetch.ts"
 import { createFetch } from "@better-fetch/fetch";

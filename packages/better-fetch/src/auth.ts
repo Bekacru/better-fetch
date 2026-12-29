@@ -63,10 +63,13 @@ export const getAuthHeader = async (options?: BetterFetchOption) => {
 				getValue(options.auth.username),
 				getValue(options.auth.password),
 			]);
-			if (!username || !password) {
+			if (username == null || password == null || (!username && !password)) {
 				return headers;
 			}
-			headers["authorization"] = `Basic ${btoa(`${username}:${password}`)}`;
+			// RFC 7617: encode the credentials as UTF-8 before base64
+			const bytes = new TextEncoder().encode(`${username}:${password}`);
+			const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join("");
+			headers["authorization"] = `Basic ${btoa(binary)}`;
 		} else if (options.auth.type === "Custom") {
 			const [prefix, value] = await Promise.all([
 				getValue(options.auth.prefix),
