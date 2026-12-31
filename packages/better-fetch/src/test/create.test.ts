@@ -757,17 +757,21 @@ describe("create-fetch-type-test", () => {
 			baseURL: "http://localhost:4001",
 		});
 		//@ts-expect-error
-		const f = $fetch("/user/:id", {});
-		$fetch("/post/:id/:title", {
-			//@ts-expect-error
-			params: {},
-		});
-		$fetch("/post/:id/:title", {
-			params: {
+		await expect($fetch("/user/:id", {})).rejects.toThrow(TypeError);
+		await expect(
+			$fetch("/post/:id/:title", {
 				//@ts-expect-error
-				title: 1,
-			},
-		});
+				params: {},
+			}),
+		).rejects.toThrow(TypeError);
+		await expect(
+			$fetch("/post/:id/:title", {
+				params: {
+					//@ts-expect-error
+					title: 1,
+				},
+			}),
+		).rejects.toThrow(TypeError);
 	});
 	it("should infer response type inside a hook", async () => {
 		const $fetch = createFetch({
