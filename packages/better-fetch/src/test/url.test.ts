@@ -219,6 +219,36 @@ describe("url", () => {
 		).toThrow("reserved path segments");
 	});
 
+	it.each([
+		["the object has no such key", "/u/:id", {}],
+		["the value is undefined", "/u/:id", { id: undefined }],
+		["the value is null", "/u/:id", { id: null }],
+		["the array is too short", "/u/:other/:id", ["1"]],
+		["params are omitted", "/u/:id", undefined],
+	])("rejects a path param without a value when %s", (_, path, params) => {
+		expect(() =>
+			getURL(path, { params, baseURL: "https://api.example.com" }),
+		).toThrow(new TypeError('Missing value for path parameter "id"'));
+	});
+
+	it("accepts falsy path param values", () => {
+		const url = getURL("/page/:index/:draft", {
+			params: { index: 0, draft: false },
+			baseURL: "https://api.example.com",
+		});
+		expect(url.toString()).toBe("https://api.example.com/page/0/false");
+	});
+
+	it("keeps a colon segment without a name", () => {
+		const url = getURL("/a/:/b", { baseURL: "https://api.example.com" });
+		expect(url.toString()).toBe("https://api.example.com/a/:/b");
+	});
+
+	it("encodes an already encoded literal path again", () => {
+		const url = getURL("/a%20b", { baseURL: "https://api.example.com" });
+		expect(url.toString()).toBe("https://api.example.com/a%2520b");
+	});
+
 	it("expands array query values into repeated params", () => {
 		const url = getURL("/test", {
 			query: { filterValue: ["admin", "user"] },

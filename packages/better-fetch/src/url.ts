@@ -48,9 +48,20 @@ const encodeLiteralPathSegment = (segment: string) =>
 		.map((part) => encodeURIComponent(part))
 		.join(":");
 
-function resolvePathSegment(segment: string, pathParams: Map<string, string>) {
+const isPathParamSegment = (segment: string) =>
+	segment.length > 1 && segment.startsWith(":");
+
+function resolvePathSegment(
+	segment: string,
+	pathParams: Map<string, string | undefined>,
+) {
 	const pathParam = pathParams.get(segment);
 	if (pathParam === undefined) {
+		if (isPathParamSegment(segment)) {
+			throw new TypeError(
+				`Missing value for path parameter "${segment.slice(1)}"`,
+			);
+		}
 		return encodeLiteralPathSegment(segment);
 	}
 	if (isReservedPathSegment(pathParam)) {
@@ -60,17 +71,18 @@ function resolvePathSegment(segment: string, pathParams: Map<string, string>) {
 }
 
 function getPathParams(path: string, params: BetterFetchOption["params"]) {
-	const pathParams = new Map<string, string>();
+	const pathParams = new Map<string, string | undefined>();
+	const toPathParam = (value: unknown) =>
+		value == null ? undefined : String(value);
 	if (params) {
 		if (Array.isArray(params)) {
 			const paramPaths = path.split("/").filter((p) => p.startsWith(":"));
 			for (const [index, key] of paramPaths.entries()) {
-				const value = params[index];
-				pathParams.set(key, String(value));
+				pathParams.set(key, toPathParam(params[index]));
 			}
 		} else {
 			for (const [key, value] of Object.entries(params)) {
-				pathParams.set(`:${key}`, String(value));
+				pathParams.set(`:${key}`, toPathParam(value));
 			}
 		}
 	}
@@ -78,7 +90,8 @@ function getPathParams(path: string, params: BetterFetchOption["params"]) {
 }
 
 /**
- * Replaces `:name` segments with their encoded params.
+ * Replaces `:name` segments with their encoded params. Throws a `TypeError`
+ * when one has no value.
  */
 function fillPath(path: string, params: BetterFetchOption["params"]) {
 	const pathParams = getPathParams(path, params);

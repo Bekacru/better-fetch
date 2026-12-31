@@ -25,3 +25,11 @@ const res2 = await $fetch("/repos/:owner/:repo", {
     }
 })
 ```
+
+Every `:name` segment needs a value. If one is missing, `undefined` or `null`, the request is not sent and a `TypeError` is thrown.
+
+## Encoding
+
+Paths are taken as raw text and encoded once, so pass them unencoded. In a path that is already encoded, the `%` is encoded again: `/a b` is sent as `/a%20b`, but `/a%20b` is sent as `/a%2520b`.
+
+Values in `params` are encoded as a single segment, so a `/` inside a value becomes `%2F`.
